@@ -1,0 +1,247 @@
+title: $:/plugins/hr-sbu/tudutoolbox/reference
+
+! Macros
+
+!! btn-clearchecks
+
+Usage: `<<btn-clearchecks [«label»] [«class»] >>`
+
+Parameters:
+
+* (optional) `«label»`: text on that button, defaults to "Clear all checkboxes"
+* (optional) `«class»`: CSS class for this button
+
+How it works:
+
+Clears the `checked_boxes` field of the current tiddler.
+
+
+
+!! btn-taskdone-calcnext
+
+Usage: `<<btn-taskdone-calcnext «filter» [«label»] [«class»]>>`
+
+Parameters:
+
+* `«filter»`: which filter to apply for calculating the new due date
+* (optional) `«label»`: text on the button, defaults to "Done, schedule next"
+* (optional) `«class»`: CSS class for this button
+
+How it works:
+
+You need to specify a filter, which calculates the new due date, e.g. `[<due_date>delta_days[14]]`
+You can use the variables `<today>`, `<due_date>` or `<done_date>` (=previous done date), and you would typically apply any of the date filters to perform calculations on it.
+Clicking the button will update the current tiddler's `done_date`-field to today, and the `due_date`-field to the filter result.
+
+
+
+!! chk
+
+Usage: `<<chk «identifier» [«label»] >>`
+
+Parameters:
+
+* `«identifier»`: choose any text, you may want to avoid spaces here, though; identifies the checkbox and is used to store the check state
+* (optional) `«label»`: label to show for the checkbox, defaults to ""
+
+How it works:
+
+The checkbox state is stored in the current tiddler's `checked_boxes` field. We use list field checkbox mode to toggle the `«identifier»` in that field.
+
+
+
+!! chk_tmp
+
+Usage: `<<chk_tmp «identifier» [«label»] >>`
+
+Parameters:
+
+* `«identifier»`: choose any text, you may want to avoid spaces here, though; identifies the checkbox and is used to store the check state
+* (optional) `«label»`: label to show for the checkbox, defaults to ""
+
+How it works:
+
+The checkbox state is stored in a temporary tiddler's `checked_boxes` field. The tiddler is `$:/temp/tudutoolbox/temporary_checkbox_states`. We use the list field checkbox mode to toggle the `«identifier»` in that field.
+
+
+
+!! datepicker
+
+Usage: `<<datepicker «field» [«label»]>>`
+
+Parameters:
+
+* `«field»`: on the current tiddler, which field does/shall contain the date?
+* (optional) `«label»`: shown in front of the input (unless empty, which is the default)
+
+How it works:
+
+Shows an `<input type=date>` element, applies the correct style to it (theme colour), and adds the label. Used by the `<<edit-donedate>>` and `<<edit-duedate>>` macros.
+
+
+
+!! edit-donedate
+
+Usage: `<<edit-donedate>>`
+
+How it works:
+
+Displays a date picker, which writes its value into the `done_date` field of the current tiddler.
+Date format is YYYY-MM-DD (incl. leading zeros on months and days).
+
+
+
+!! edit-duedate
+
+Usage: `<<edit-duedate>>`
+
+How it works:
+
+Displays a date picker, which writes its value into the `due_date` field of the current tiddler.
+Date format is YYYY-MM-DD (incl. leading zeros on months and days).
+
+
+
+!! task-oneliner
+
+Usage `<<task-oneliner «nextDueFilter»>>`
+
+How it works:
+
+Combines all fields – done date, due date, buttons for clearing checks and calculating the next due date, in a single control.
+The `«nextDueFilter»` is passed on to the `«btn-taskdone-calcnext»` macro.
+
+The done date is hidden if there is no `done_date` field. The "Clear all checkboxes" will only appear if the `checked_boxes` field is present and filled. The "Done, schedule next" button will only show if a filter was passed.
+
+
+
+
+
+! Filters
+
+All filters take dates in the form "YYYY-MM-DD", and will produce dates in that format.
+
+
+!! date_overdue
+
+Usage: `«somedate»[!]date_overdue[]`
+
+How it works:
+
+If the input date is smaller or equal today, it gets pushed to the output/result. Can be negated. This allows checks, e.g.
+
+```
+<%if [«somedate»date_overdue[]] %>
+  <span style="font-size:200%; color:red;">YES, WE'RE OVERDUE!!</span>
+<%endif%>
+```
+
+or filters that just check if something is overdue or not
+
+```
+<$set name="overdue" filter="[«somedate»date_overdue[]then[1]else[0]]">
+...
+```
+
+
+!! days_since
+
+Usage `«somedate»days_since[]`
+
+How it works:
+
+Calculates the number of days between now and the input date. Negative values mean the the input date is in the future.
+
+
+
+!! delta_days
+
+Usage: `«somedate»delta_days[«n»]`
+
+How it works:
+
+Takes the input date and adds/substracts `«n»` days to it (i.e. `«n»` can be negative).
+
+
+
+!! end_year
+
+Usage: `end_year[]`
+
+How it works:
+
+Ignores all input, and just returns the last day of this year as a date. Can be used for more complex calculations (with chained filters).
+
+
+!! fixed_date
+
+Usage: `«somedate»fixed_date[«day»],[«month»]`
+
+How it works:
+
+Finds the next date with the same `«day»` and `«month»` which comes after `«somedate»` - either it's in the same year, or the following one.
+
+
+
+!! is_overdue
+Usage: `«tiddlers»[!]is_overdue[]`
+
+How it works:
+
+If the input tiddler's due_date is smaller or equal than today, the tiddler gets pushed to the output/result. The filter can be negated to show what's not overdue instead. This allows listing overdue tiddlers, e.g.
+
+```
+<$list filter="[tag[Reminders]is_overdue[]]>
+...
+```
+
+
+
+!! next_weekday
+
+Usage: `«somedate»next_weekday[«wd»]`
+
+How it works:
+
+Takes the input date and finds the next weekday (0=Sunday, 1=Monday, ..., 6=Saturday), excluding today (means, if today is Wednesday, and you pass `[3]`, then you get Wednesday next week).
+
+
+
+!! next_year
+
+Usage: `next_year[]`
+
+How it works:
+
+Ignores all input, and just returns the first day of the following year as a date. Can be used for more complex calculations (with chained filters).
+
+
+
+!! nth_day_of_month
+
+Usage: `«somedate»nth_day_of_month[«n»]`
+
+How it works:
+
+Takes the month of the input date, calculates the `«n»`th day of the month (from the month's end if `«n»` is negative, i.e. `-1`=last day etc.), and if that date is in the future, uses that, otherwise repeats all for next month and returns that date instead.
+
+
+
+!! nth_weekday[wd,n]
+
+Usage: `«somedate»nth_weekday[«wd»],[«n»]`
+
+How it works:
+
+Calculates the n-th weekday (e.g. 3rd Wednesday) of the month in the input date. If the resulting date not in the future, repeat the same for next month.
+Weekdays (`«wd»`) are 0 (Sun) to 6 (Sat), `«n»` is (usually) between 1 and 5, or between -1 and -5 when counting from the month's end (i.e. `-1` would be the last occurrence, etc.).
+
+
+
+!! today
+
+Usage: `today[]`
+
+How it works:
+
+Ignores all input, and returns today's date in the right format.

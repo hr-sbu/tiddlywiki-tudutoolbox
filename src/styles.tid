@@ -1,0 +1,22 @@
+title: $:/plugins/hr-sbu/tudutoolbox/styles
+tags: $:/tags/Stylesheet
+
+input[type=date] {
+	color: <<colour foreground>>;
+	background: <<colour background>>;
+}
+
+div.headbox_oneliner {
+    padding:0.3em 2em;
+    border:1px solid <<colour table-border>>;
+    border-radius:0.5em;
+    background:<<colour table-header-background>>;
+}
+div.headbox_oneliner button.bigbtn {
+    padding:0.5em 1em;
+    border-radius:0.3em;
+}
+div.headbox_oneliner button.bigbtn span.icon {
+    font-weight:bold;
+    filter: drop-shadow(#444 .1em .1em .03em) drop-shadow(#444 -.02em -.02em .03em) drop-shadow(#444 .1em -.02em .03em) drop-shadow(#444 -.02em .1em .03em);
+}

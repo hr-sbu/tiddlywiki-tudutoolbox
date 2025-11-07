@@ -1,0 +1,10 @@
+title: $:/plugins/hr-sbu/tudutoolbox/macros/datefields
+tags: $:/tags/Macro
+
+\define datepicker(field, label:"")
+<<__label__>><$text text={{{[<__label__>!match[]then[: ]]}}} />
+<$edit-text field="$field$" type="date" />
+\end
+
+\define edit-donedate(label:"Done") <<datepicker done_date "$label$">>
+\define edit-duedate(label:"Due") <<datepicker due_date "$label$">>

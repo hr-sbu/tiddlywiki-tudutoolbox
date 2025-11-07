@@ -1,0 +1,313 @@
+title: $:/plugins/hr-sbu/tudutoolbox/date_filters.js
+module-type: filteroperator
+type: application/javascript
+
+"use strict";
+
+
+/*
+==============================================================================
+=== HELPERS
+===
+*/
+
+
+const DAY_AS_MILLISECS = 86400000;
+
+/*
+Timezones are our enemy, so we must be working with UTC dates instead of local
+dates.
+Unfortunately, Date objects are always local time, and crossing the daylight
+saving time bounds will break a few calculations.
+Since we only work with days, the only thing to do is get rid of all time and
+timezone stuff, and use the date portion exclusively for calculations.
+
+Hence, we'll have a bunch of functions helping to convert to UTC.
+*/
+
+function toUtcDate(d) {
+  // converts a date to a UTC-date (copies date info, ignores the rest)
+  if (isNaN(d.valueOf())) return d;
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+}
+function getUtcDate(year, monthIndex, day) {
+  // creates a UTC date from date parts
+  return new Date(Date.UTC(year, monthIndex, day));
+}
+function s_to_d(s) {
+  // convert from string, and make a UTC date from the result
+  return toUtcDate(new Date(s));
+}
+function d_to_s(d) {
+  // convert to ISO date format, and cut off the time part; should return YYYY-MM-DD format
+  var s = toUtcDate(d).toISOString();
+  return s.substr(0, s.indexOf('T'));
+}
+function dateAfter(d, numDays) {
+  // calculate a date with numDays difference after the given date; numDays can be negative.
+  return toUtcDate(new Date(d.valueOf() + ( numDays * DAY_AS_MILLISECS)));
+}
+function today() {
+  // today as a UTC date
+  return toUtcDate(new Date(Date.now()));
+}
+function nth_weekday_in_month(wd, n, year, monthIndex) {
+  // calculates the n-th weekday (wd=[0..6]) in a given month of a given year
+  if (n < 0) {
+    n *= -1;
+    var nextMonth = getUtcDate(year, monthIndex + 1, 1);
+    var delta = wd - (nextMonth.getDay() - 1);
+    if (delta <= 0) n--;
+    return dateAfter(nextMonth, delta - 7*n - 1);
+  } else {
+    var startMonth = getUtcDate(year, monthIndex, 1);
+    var delta = wd - startMonth.getDay();
+    if (delta >= 0) n--;
+    return dateAfter(startMonth, (7*n + delta));
+  }
+}
+
+
+
+/*
+==============================================================================
+=== FILTERS
+===
+*/
+
+/*
+Adds/substracts a number of days to the given input date.
+*/
+exports.delta_days = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else {
+      var n = $tw.utils.getInt(operator.operand, 0);
+      result.push(d_to_s(dateAfter(inDate, n)));
+    }
+  });
+  return result;
+};
+
+
+/*
+Finds the next day which is a specific weekday, excluding today.
+Weekdays are passed as integers, 0=Sunday, 1=Monday, ..., 6=Saturday
+*/
+exports.next_weekday = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else {
+      var wd = $tw.utils.getInt(operator.operand, -1);
+      if (wd < 0 || wd >6) {
+        result.push(`weekday must be in [0..6] (Sun-Sat)`);
+      } else {
+        var n = (7 + wd - inDate.getDay()) % 7;
+        if (n==0) n=7;
+        result.push(d_to_s(dateAfter(inDate, n)));
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Finds the next year where the output date is greater than the input date, both having same day and month.
+*/
+exports.fixed_date = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else if (operator.operands.length < 2) {
+      result.push('Too few operands');
+    } else {
+      var day = $tw.utils.getInt(operator.operand, 0);
+      var month = $tw.utils.getInt(operator.operands[1], 0);
+      if (day<1 || day>31 || month<1 || month>12) {
+        result.push('Operand out of range');
+      } else {
+        var outDate = getUtcDate(inDate.getFullYear(), month - 1, day);
+        if (outDate < inDate) {
+          outDate.setFullYear(outDate.getFullYear() + 1);
+        }
+        result.push(d_to_s(outDate));
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Finds the n-th weekday (0-6) in current month, or next month if the one in current month is not in the future.
+*/
+exports.nth_weekday = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else if (operator.operands.length < 2) {
+      result.push('Too few operands');
+    } else {
+      var wd = $tw.utils.getInt(operator.operand, 0);
+      var n = $tw.utils.getInt(operator.operands[1], 0);
+      if (n == 0) {
+        result.push('Invalid n');
+      } else {
+        var outDate = nth_weekday_in_month(wd, n, inDate.getFullYear(), inDate.getMonth());
+        if (outDate <= inDate) {
+          outDate = nth_weekday_in_month(wd, n, inDate.getFullYear(), inDate.getMonth() + 1);
+        }
+        result.push(d_to_s(outDate));
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+
+*/
+exports.nth_day_of_month = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else {
+      var n = $tw.utils.getInt(operator.operand, 0);
+      if (n>=0) {
+        var thisMonth = getUtcDate(inDate.getFullYear(), inDate.getMonth(), n);
+        var nextMonth = getUtcDate(inDate.getFullYear(), inDate.getMonth()+1, n);
+        result.push(d_to_s(thisMonth > inDate ? thisMonth : nextMonth));
+      } else {
+        var endThisMonth = getUtcDate(inDate.getFullYear(), inDate.getMonth() + 1, 1);
+        var endNextMonth = getUtcDate(inDate.getFullYear(), inDate.getMonth() + 2, 1);
+        var outDate = dateAfter(endThisMonth, n);
+        if (outDate < inDate) {
+          outDate = dateAfter(endNextMonth, n);
+        }
+        result.push(d_to_s(outDate));
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Returns today in the right format. Ignores all input.
+*/
+exports.today = function(source, operator, options) {
+  var result = [];
+  result.push(d_to_s(today()));
+  return result;
+};
+
+
+/*
+Returns Dec 31 of this year in the right format. Ignores all input.
+*/
+exports.end_year = function(source, operator, options) {
+  var result = [];
+  result.push(d_to_s(getUtcDate(today().getFullYear(), 11, 31)));
+  return result;
+};
+
+
+/*
+Returns Jan 01 of next year in the right format. Ignores all input.
+*/
+exports.next_year = function(source, operator, options) {
+  var result = [];
+  result.push(d_to_s(getUtcDate(today().getFullYear() + 1, 0, 1)));
+  return result;
+};
+
+
+/*
+Checks if a given date is less or equal than the current date.
+Pushes the date back to the output if so.
+*/
+exports.date_overdue = function(source, operator, options) {
+  var result = [],
+      todayStr = d_to_s(today()),
+      invert = operator.prefix === "!";
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else {
+      if ((!invert && title<=todayStr) || (invert && title>todayStr)) {
+        result.push(title);
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Checks if a given tiddler's due_date is less or equal than the current date.
+Pushes the date back to the output if so.
+*/
+exports.is_overdue = function(source, operator, options) {
+  var result = [],
+      todayStr = d_to_s(today()),
+      invert = operator.prefix === "!";
+  source(function(tiddler, title) {
+    if (tiddler) {
+      var inDateStr = tiddler.getFieldString('due_date');
+      if (inDateStr) {
+        if ((!invert && inDateStr<=todayStr) || (invert && inDateStr>todayStr)) {
+          result.push(title);
+        }
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Calculates the number of days between input and today. Negative = before today.
+*/
+exports.days_since = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (isNaN(inDate.valueOf())) {
+      result.push(`Not a date: ${title}`);
+    } else {
+      var delta = inDate.valueOf() - today().valueOf();
+      delta = Math.round(delta / DAY_AS_MILLISECS);
+      result.push(delta.toString());
+    }
+  });
+  return result;
+};
+
+/*
+Passes only dates through.
+*/
+exports.is_date = function(source, operator, options) {
+  var result = [];
+  source(function(tiddler, title) {
+    var inDate = s_to_d(title);
+    if (!isNaN(inDate.valueOf())) {
+      result.push(title);
+    }
+  });
+  return result;
+};

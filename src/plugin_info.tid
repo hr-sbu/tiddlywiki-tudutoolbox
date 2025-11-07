@@ -1,0 +1,9 @@
+title: $:/plugins/hr-sbu/tudutoolbox
+name: Tu Du Toolbox
+plugin-type: plugin
+type: application/json
+version: 1.1.5
+description: Tools to convert your wiki to a task tracking device.
+list: readme reference license
+
+{"tiddlers": {}}

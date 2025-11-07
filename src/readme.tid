@@ -1,0 +1,121 @@
+title: $:/plugins/hr-sbu/tudutoolbox/readme
+
+This plugin contains some tools for managing tasks within your Wiki.
+For a complete reference of all contained macros and filters, see the [[Reference|$:/plugins/hr-sbu/tudutoolbox/reference]].
+
+
+! Checklists
+
+The `<<chk>>`-Macro displays a checkbox which stores its state within the current tiddler's fields.
+The `<<btn-clearchecks>>`-Macro displays a "Clear all boxes" button.
+
+Example:
+
+```
+Weekly tasks:
+
+* <<chk cleanup>> Clean the floor
+* <<chk trash>> Bring out the trash
+
+<<btn-clearchecks>>
+```
+
+You can also use `<<chk_tmp>>` which does not store its state in the current tiddler, but in a temporary tiddler. This way the wiki won't trigger the "needs saving" state, and the state is reset on loading the wiki, which may be useful for very short-lived checklists.
+
+
+! Due dates
+
+The `<<edit-duedate>>`-Macro shows a date picker which sets the `due_date` field on this tiddler.
+A browser `<input type="date">` is used, hence the date format would be YYYY-MM-DD.
+
+You can use e.g. the following list filter to check for overdue items:
+(in below example all relevant tiddlers are tagged `[Chores]`)
+
+```
+<ul>
+  <$list filter="[[Chores]tagging[]is_overdue[]sort[]]" variable="chore">
+    <li>📑 <$link to=<<chore>> /></li>
+  </$list>
+</ul>
+```
+
+
+! Done date
+
+The `<<edit-donedate>>`-Macro shows a date picker for the `done_date` field of the current tiddler.
+Alone it does not do much, though, but continue reading below, where the done date can be used to calculate the next due date.
+
+
+! Recurring tasks
+
+If your tiddler contains instructions/reminders for a recurring task, you can leverage the done and/or due date to reschedule the task once it's done.
+
+For this, you can use either the done date, or the due date, and use one of the filters (see [[Reference|$:/plugins/hr-sbu/tudutoolbox/reference]]) to set the next due date.
+
+To shorten this a little, you can use the `<<btn-taskdone_calcnext>>`-Macro, which renders a button, on press it updates the due-date field with whatever the filter output is.
+
+The variables `<today>`, `<due_date>` and `<done_date>` are available to the filter.
+
+The following filter would set the next due date to next Wednesday + 7 days (=the Wednesday after).
+
+```
+<<edit-duedate>> / <<edit-donedate>>
+
+<<btn-taskdone-calcnext "[<done_date>next_weekday[3]delta_days[7]]">>
+```
+
+
+! View templates
+
+You may want to use TW's view templates to always show due date / recurring event controls for some tiddlers.
+
+E.g. if you have a Tiddler "Reminder", which is used as a tag for Reminders that just have a due date, you can add a View template to always show the due date picker on top, like so:
+
+(in .tid format, set title accordingly)
+
+```
+title: «your tiddler name here»
+list-before: $:/core/ui/ViewTemplate/body
+tags: $:/tags/ViewTemplate
+
+<$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" retain="yes" animate="yes">
+<%if [all[current]tag[Reminder]] %>
+<<edit-duedate>>
+<hr/>
+<%endif%>
+</$reveal>
+```
+
+You can also use the `<<task_oneliner>>` macro in combination with a tiddler field, which stores the filter to calculate the next due date, and put that into a view template, e.g. like this:
+
+```
+title: «your tiddler name here»
+list-before: $:/core/ui/ViewTemplate/body
+tags: $:/tags/ViewTemplate
+
+<$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" retain="yes" animate="yes">
+<%if [all[current]tag[Reminder]] %>
+  <$transclude $variable="task-oneliner"
+               nextDueFilter={{{ [<currentTiddler>get[next_due_date_filter]] }}}
+               />
+<%endif%>
+</$reveal>
+```
+
+Now add the `next_due_date_filter` to each of your tiddlers, or, use an edit template to help with it a little:
+
+```
+title: «your tiddler name here»
+list-before: $:/core/ui/EditTemplate/body
+tags: $:/tags/EditTemplate
+
+<$reveal type="nomatch" stateTitle=<<folded-state>> text="hide" retain="yes" animate="yes">
+<%if [all[current]tag[Reminder]] %>
+  <div class="headbox_oneliner">
+    <<edit-duedate>><br/>
+    <<edit-donedate>><br/>
+    <label>Filter for next due: </label><$edit-text field="next_due_date_filter" size="100" /><br/>
+  </div>
+<%endif%>
+</$reveal>
+```
