@@ -1,23 +1,23 @@
 title: $:/plugins/hr-sbu/tudutoolbox/macros/buttons
 tags: $:/tags/Macro
 
-\define btn-clearchecks(label:"Clear all Checkboxes", class:"")
-<$button class=<<__class__>> >
+\widget $btn.clearchecks(label:"Clear all Checkboxes", class:"")
+<$button class=<<class>> >
   <$action-setfield checked_boxes="" />
-  <<__label__>>
+  <<label>>
 </$button>
 \end
 
-\define btn-taskdone-calcnext(filter, label:"Done, schedule next", class:"")
+\widget $btn.taskdone-calcnext(filter, label:"Done, schedule next", class:"")
 <$let done_date={{{ [all[current]get[done_date]] }}}
       due_date={{{ [all[current]get[due_date]] }}}
       today={{{ [today[]] }}} >
-<$set name="f" filter="$filter$">
-<$button class=<<__class__>> >
+<$set name="f" filter=<<filter>> >
+<$button class=<<class>> >
   <$action-setfield done_date={{{ [today[]] }}} />
   <$action-setfield due_date=<<f>> />
   <$action-sendmessage $message="tm-notify" $param="$:/plugins/hr-sbu/tudutoolbox/notifications/done" />
-  <<__label__>>
+  <<label>>
 </$button>
 </$set>
 </$let>

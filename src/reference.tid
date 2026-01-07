@@ -1,10 +1,46 @@
 title: $:/plugins/hr-sbu/tudutoolbox/reference
 
-! Macros
+! Quick overview
 
-!! btn-clearchecks
+!! Filters
+* general: `days_since`, `today`
+* to check:
+  ** (date) `date_due`
+  ** (tiddler) `is_due`
+  ** (tiddler) `is_overdue`
+* calculate new date:
+  ** `delta_days[n]`
+  ** `end_year`
+  ** `fixed_date[d],[m]`
+  ** `next_weekday[wd]`
+  ** `next_year`
+  ** `nth_day_of_month[n]`
+  ** `nth_weekday[wd],[n]`
 
-Usage: `<<btn-clearchecks [«label»] [«class»] >>`
+!! Widgets and Procedures:
+* Buttons
+  ** `$btn.clearchecks`
+  ** `$btn-taskdone-calcnext`
+* Checkboxes
+  ** `$chk.box` / `chk`
+  ** `$chk.tmp` / `chk_tmp`
+* Date fields
+  ** `$date.edit-due`
+  ** `$date.edit-done`
+  ** `$date.picker`
+* One Liners
+  ** `task-oneliner-edit`
+  ** `task-oneliner-view`
+
+
+
+
+
+! Procedures and Widgets
+
+!! $btn.clearchecks
+
+Usage: `<$btn.clearchecks [label=«label»] [class=«class»] />`
 
 Parameters:
 
@@ -17,9 +53,9 @@ Clears the `checked_boxes` field of the current tiddler.
 
 
 
-!! btn-taskdone-calcnext
+!! $btn-taskdone-calcnext
 
-Usage: `<<btn-taskdone-calcnext «filter» [«label»] [«class»]>>`
+Usage: `<$btn.taskdone-calcnext filter=«filter» [label=«label»] [class=«class»] />`
 
 Parameters:
 
@@ -35,9 +71,9 @@ Clicking the button will update the current tiddler's `done_date`-field to today
 
 
 
-!! chk
+!! chk and $chk.box
 
-Usage: `<<chk «identifier» [«label»] >>`
+Usage: `<<chk «identifier» [«label»] >>` or `<$chk.box identifier=«identifier» [label=«label»] />`
 
 Parameters:
 
@@ -48,11 +84,12 @@ How it works:
 
 The checkbox state is stored in the current tiddler's `checked_boxes` field. We use list field checkbox mode to toggle the `«identifier»` in that field.
 
+`chk` is a convenient shortcut for the widget, which accepts positional parameters and allows for faster and cleaner writing of checklists.
 
 
-!! chk_tmp
+!! chk_tmp and $chk.tmp
 
-Usage: `<<chk_tmp «identifier» [«label»] >>`
+Usage: `<<chk_tmp «identifier» [«label»] >>` or `<$chk.tmp identifier=«identifier» [label=«label»] />`
 
 Parameters:
 
@@ -63,11 +100,13 @@ How it works:
 
 The checkbox state is stored in a temporary tiddler's `checked_boxes` field. The tiddler is `$:/temp/tudutoolbox/temporary_checkbox_states`. We use the list field checkbox mode to toggle the `«identifier»` in that field.
 
+`chk_tmp` is a convenient shortcut for the widget, which accepts positional parameters and allows for faster and cleaner writing of checklists.
 
 
-!! datepicker
 
-Usage: `<<datepicker «field» [«label»]>>`
+!! $date.picker
+
+Usage: `<$date.picker field=«field» [label=«label»]>>`
 
 Parameters:
 
@@ -76,13 +115,17 @@ Parameters:
 
 How it works:
 
-Shows an `<input type=date>` element, applies the correct style to it (theme colour), and adds the label. Used by the `<<edit-donedate>>` and `<<edit-duedate>>` macros.
+Shows an `<input type=date>` element, applies the correct style to it (theme colour), and adds the label. Used by the `<$date.edit-done>` and `<$date.edit-due>` widgets.
 
 
 
-!! edit-donedate
+!! $date.edit-done
 
-Usage: `<<edit-donedate>>`
+Usage: `<$date.edit-done [label=«label»] />`
+
+Parameters:
+
+* (optional) `«label»`: shown in front of the input (default is "Done")
 
 How it works:
 
@@ -91,9 +134,13 @@ Date format is YYYY-MM-DD (incl. leading zeros on months and days).
 
 
 
-!! edit-duedate
+!! $date.edit-due
 
-Usage: `<<edit-duedate>>`
+Usage: `<$date.edit-due [label=«label»] />`
+
+Parameters:
+
+* (optional) `«label»`: shown in front of the input (default is "Due")
 
 How it works:
 
@@ -102,16 +149,30 @@ Date format is YYYY-MM-DD (incl. leading zeros on months and days).
 
 
 
-!! task-oneliner
+!! task-oneliner-edit
 
-Usage `<<task-oneliner «nextDueFilter»>>`
+Usage `<<task-oneliner-edit>>`
 
 How it works:
 
-Combines all fields – done date, due date, buttons for clearing checks and calculating the next due date, in a single control.
+Combines all fields – done date, due date, due_for_days and buttons for clearing checks and calculating the next due date, in a single control.
+
+Intended to be used in an EditTemplate.
+
+
+
+!! task-oneliner-view
+
+Usage `<<task-oneliner-view «nextDueFilter»>>`
+
+How it works:
+
+Combines all fields – done date, due date, due_for_days and buttons for clearing checks and calculating the next due date, in a single control.
 The `«nextDueFilter»` is passed on to the `«btn-taskdone-calcnext»` macro.
 
 The done date is hidden if there is no `done_date` field. The "Clear all checkboxes" will only appear if the `checked_boxes` field is present and filled. The "Done, schedule next" button will only show if a filter was passed.
+
+Intended to be used in a ViewTemplate.
 
 
 
@@ -122,24 +183,24 @@ The done date is hidden if there is no `done_date` field. The "Clear all checkbo
 All filters take dates in the form "YYYY-MM-DD", and will produce dates in that format.
 
 
-!! date_overdue
+!! date_due
 
-Usage: `«somedate»[!]date_overdue[]`
+Usage: `«somedate»[!]date_due[]`
 
 How it works:
 
 If the input date is smaller or equal today, it gets pushed to the output/result. Can be negated. This allows checks, e.g.
 
 ```
-<%if [«somedate»date_overdue[]] %>
-  <span style="font-size:200%; color:red;">YES, WE'RE OVERDUE!!</span>
+<%if [«somedate»date_due[]] %>
+  <span style="font-size:200%; color:red;">YES, WE'RE DUE!!</span>
 <%endif%>
 ```
 
-or filters that just check if something is overdue or not
+or filters that just check if something is due or not
 
 ```
-<$set name="overdue" filter="[«somedate»date_overdue[]then[1]else[0]]">
+<$set name="task_is_due" filter="[«somedate»date_due[]then[1]else[0]]">
 ...
 ```
 
@@ -183,12 +244,27 @@ Finds the next date with the same `«day»` and `«month»` which comes after `�
 
 
 
+!! is_due
+Usage: `«tiddlers»[!]is_due[]`
+
+How it works:
+
+If the input tiddler's due_date is smaller or equal than today, the tiddler gets pushed to the output/result. The filter can be negated to show what's not due instead. This allows listing due tiddlers, e.g.
+
+```
+<$list filter="[tag[Reminders]is_due[]]>
+...
+```
+
+
 !! is_overdue
 Usage: `«tiddlers»[!]is_overdue[]`
 
 How it works:
 
-If the input tiddler's due_date is smaller or equal than today, the tiddler gets pushed to the output/result. The filter can be negated to show what's not overdue instead. This allows listing overdue tiddlers, e.g.
+If the input tiddler's due_date PLUS what's in the field `due_for_days` (if the field is missing or empty, it's fallback value is `1`) is smaller or equal than today, the tiddler gets pushed to the output/result. With the default value, tasks where `due_date` is today are not overdue, but become overdue tomorrow.
+
+The filter can be negated to show what's not overdue instead. This allows listing overdue tiddlers, e.g.
 
 ```
 <$list filter="[tag[Reminders]is_overdue[]]>

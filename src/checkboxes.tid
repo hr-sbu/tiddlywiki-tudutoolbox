@@ -1,22 +1,24 @@
 title: $:/plugins/hr-sbu/tudutoolbox/macros/checkboxes
 tags: $:/tags/Macro
 
-\define chk_tmp(identifier, label:"")
-<$set name="chk_id"
-      value=<<qualify chk-$identifier$>> >
+\widget $chk.tmp(identifier, label:"")
+<$qualify title={{{ [[chk-]addsuffix<identifier>] }}} name="chk_id">
   <$checkbox tiddler="$:/temp/tudutoolbox/temporary_checkbox_states"
              listField="checked_boxes"
              checked=<<chk_id>>
              >
-    <<__label__>>
+    <<label>>
   </$checkbox>
-</$set>
+</$qualify>
 \end
 
-\define chk(identifier, label:"")
+\widget $chk.box(identifier, label:"")
 <$checkbox listField="checked_boxes"
-           checked=<<__identifier__>>
+           checked=<<identifier>>
            >
-  <<__label__>>
+  <<label>>
 </$checkbox>
 \end
+
+\procedure chk(identifier, label:"") <$chk.box identifier=<<identifier>> label=<<label>> />
+\procedure chk_tmp(identifier, label:"") <$chk.tmp identifier=<<identifier>> label=<<label>> />

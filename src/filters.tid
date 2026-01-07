@@ -240,7 +240,7 @@ exports.next_year = function(source, operator, options) {
 Checks if a given date is less or equal than the current date.
 Pushes the date back to the output if so.
 */
-exports.date_overdue = function(source, operator, options) {
+exports.date_due = function(source, operator, options) {
   var result = [],
       todayStr = d_to_s(today()),
       invert = operator.prefix === "!";
@@ -262,7 +262,7 @@ exports.date_overdue = function(source, operator, options) {
 Checks if a given tiddler's due_date is less or equal than the current date.
 Pushes the date back to the output if so.
 */
-exports.is_overdue = function(source, operator, options) {
+exports.is_due = function(source, operator, options) {
   var result = [],
       todayStr = d_to_s(today()),
       invert = operator.prefix === "!";
@@ -271,6 +271,31 @@ exports.is_overdue = function(source, operator, options) {
       var inDateStr = tiddler.getFieldString('due_date');
       if (inDateStr) {
         if ((!invert && inDateStr<=todayStr) || (invert && inDateStr>todayStr)) {
+          result.push(title);
+        }
+      }
+    }
+  });
+  return result;
+};
+
+
+/*
+Checks if a given tiddler's due_date is less than the current date by the number
+of days given in field "due_for_days", which is defaulted to 1 if missing.
+Pushes the date back to the output if so.
+*/
+exports.is_overdue = function(source, operator, options) {
+  var result = [],
+      invert = operator.prefix === "!";
+  source(function(tiddler, title) {
+    if (tiddler) {
+      var inDateStr = tiddler.getFieldString('due_date'),
+          dueForDays = Number.parseInt(tiddler.getFieldString('due_for_days', '1'));
+      if (isNaN(dueForDays)) dueForDays = 1;
+      var targetDateStr = d_to_s(dateAfter(today(), -dueForDays));
+      if (inDateStr) {
+        if ((!invert && inDateStr<=targetDateStr) || (invert && inDateStr>targetDateStr)) {
           result.push(title);
         }
       }
@@ -297,6 +322,7 @@ exports.days_since = function(source, operator, options) {
   });
   return result;
 };
+
 
 /*
 Passes only dates through.

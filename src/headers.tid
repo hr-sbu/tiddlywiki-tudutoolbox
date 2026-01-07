@@ -1,43 +1,52 @@
 title: $:/plugins/hr-sbu/tudutoolbox/macros/headers
 tags: $:/tags/Macro
 
-\define task-oneliner(nextDueFilter)
+\procedure task-oneliner-view(nextDueFilter)
 <div class="headbox_oneliner">
 <span style="display:flex; gap:1.5em;align-items: center;">
   <span style="display:grid;grid-template-columns:auto auto auto;row-gap:0.2em;">
     <%if [<currentTiddler>has[done_date]] %>
       <label style="grid-column-start:1;grid-column-end:3;margin-right:0.3em;">Last Done:</label>
-      <span><<datepicker field:"done_date" label:"">></span>
+      <span><$date.picker field="done_date" label="" /></span>
     <%endif%>
     <label style="margin-right:0.3em;">Due:</label>
     <span>
       <%if [<currentTiddler>!has[due_date]] %>
       ⚠
-      <%elseif [<currentTiddler>get[due_date]is_date[]days_since[]compare:number:lteq[0]compare:number:gteq[-1]] %>
-      🟡
-      <%elseif [<currentTiddler>get[due_date]is_date[]days_since[]compare:number:lteq[-2]] %>
+      <%elseif [<currentTiddler>is_overdue[]] %>
       🔴
+      <%elseif [<currentTiddler>is_due[]] %>
+      🟡
       <%endif%>
     </span>
-    <span><<datepicker field:"due_date" label:"">></span>
+    <span><$date.picker field="due_date" label="" /></span>
   </span>
-  <%if [<__nextDueFilter__>!match[]] %>
+  <%if [<nextDueFilter>!match[]] %>
     <span>
-      <$transclude $variable="btn-taskdone-calcnext"
-                   filter=<<__nextDueFilter__>>
-                   label="""<span class="icon" style="color:lightgreen;margin-right:0.4em;">✓</span> Done, schedule next"""
-                   class="bigbtn"
-                   />
+      <$btn.taskdone-calcnext
+        filter=<<nextDueFilter>>
+        label="""<span class="icon" style="color:lightgreen;margin-right:0.4em;">✓</span> Done, schedule next"""
+        class="bigbtn"
+      />
     </span>
   <%endif%>
   <%if [<currentTiddler>has[checked_boxes]] %>
     <span>
-      <$transclude $variable="btn-clearchecks"
-                   label="""<span class="icon" style="color:orange;margin-right:0.4em;">☒</span> Clear all Checkboxes"""
-                   class="bigbtn"
-                   />
+      <$btn.clearchecks
+        label="""<span class="icon" style="color:orange;margin-right:0.4em;">☒</span> Clear all Checkboxes"""
+        class="bigbtn"
+      />
     </span>
   <%endif%>
 </span>
+</div>
+\end
+
+\procedure task-oneliner-edit()
+<div class="headbox_oneliner">
+  <$date.edit-done /><br/>
+  <$date.edit-due /><br/>
+  <label>Due for … days: </label><$edit-text field="due_for_days" size="10" /><br/>
+  <label>Filter for next due: </label><$edit-text field="next_due_date_filter" size="100" /><br/>
 </div>
 \end
